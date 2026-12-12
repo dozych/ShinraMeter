@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Data;
 using Tera.Game;
@@ -35,26 +35,35 @@ namespace DamageMeter.Database.Structures
             return result.Distinct().ToList();
         }
         
+        private long Received(Entity target, Entity source, bool timed, bool countHits)
+        {
+            if (!TargetSourceSkill.TryGetValue(target, out var sources)) return 0;
+
+            long Total(List<Skill> events, long value)
+            {
+
+                foreach (var skill in events)
+                    if (skill.Type == Database.Type.Damage)
+                        value = checked(value + (countHits ? 1L : skill.Amount));
+                return value;
+            }
+
+            // Timed summaries include all sources even if a source was supplied.
+            if (!timed && source != null)
+                return sources.TryGetValue(source, out var events) ? Total(events, 0) : 0;
+
+            long result = 0;
+            foreach (var list in sources.Values)
+                result = Total(list, result);
+            return result;
+        }
+
         public long DamageReceived(Entity target, Entity source, bool timed)
         {
             var sourceString = source?.Id.ToString() ?? "";
             var key = "damage_received/" + target + "/" + sourceString + "/" + timed;
-            if (_caching.ContainsKey(key)) { return (long) _caching[key]; }
-            IEnumerable<long> result = new List<long>();
-
-            if (TargetSourceSkill.ContainsKey(target))
-            {
-                if (!timed && source != null)
-                {
-                    if (TargetSourceSkill[target].ContainsKey(source))
-                    {
-                        result = from skills in TargetSourceSkill[target][source] where skills.Type == Database.Type.Damage select skills.Amount;
-                    }
-                }
-                else { result = from skills in TargetSourceSkill[target].Values from skill in skills where skill.Type == Database.Type.Damage select skill.Amount; }
-            }
-
-            var sum = result.Sum();
+            if (_caching.TryGetValue(key, out var cached)) return (long)cached;
+            var sum = Received(target, source, timed, false);
             _caching.Add(key, sum);
             return sum;
         }
@@ -63,22 +72,8 @@ namespace DamageMeter.Database.Structures
         {
             var sourceString = source?.Id.ToString() ?? "";
             var key = "hits_received/" + target + "/" + sourceString + "/" + timed;
-            if (_caching.ContainsKey(key)) { return (int) _caching[key]; }
-
-            IEnumerable<Skill> result = new List<Skill>();
-            if (TargetSourceSkill.ContainsKey(target))
-            {
-                if (!timed && source != null)
-                {
-                    if (TargetSourceSkill[target].ContainsKey(source))
-                    {
-                        result = from skills in TargetSourceSkill[target][source] where skills.Type == Database.Type.Damage select skills;
-                    }
-                }
-                else { result = from skills in TargetSourceSkill[target].Values from skill in skills where skill.Type == Database.Type.Damage select skill; }
-            }
-
-            var count = result.Count();
+            if (_caching.TryGetValue(key, out var cached)) return (int)cached;
+            var count = checked((int)Received(target, source, timed, true));
             _caching.Add(key, count);
             return count;
         }
