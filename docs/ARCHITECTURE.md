@@ -1,0 +1,3 @@
+# Карта компонентов
+WPF-приложение DamageMeter.UI связывает MainWindow, EntityStatsMain, Skills и TeradpsHistory с DamageMeter.Core. В ядре PacketProcessor и DamageTracker работают с игровыми сущностями TeraCommon. Database и Skills хранят статистику, Exporter формирует Excel, JSON и другие представления. Data содержит настройки и действия уведомлений, Lang содержит переводы.
+DamageMeter.Sniffing и NetworkSniffer относятся к источникам данных. Их код не менялся. DamageMeter.D3D9Render отвечает за отрисовку, AutoUpdate и Publisher за обслуживание сборок. PacketViewer.UI и PacketViewer.Core относятся к отдельному просмотрщику. ShinraMeter.Tests использует xUnit. tools/Stats загружает готовые DLL без запуска игры.
