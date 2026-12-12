@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Tera.Game;
@@ -6,6 +7,8 @@ using DamageMeter.Database.Structures;
 using Kind = DamageMeter.Database.Database.Type;
 using Event = DamageMeter.Database.Structures.Skill;
 
+Totals.Run();
+if (args.Contains("--totals")) return;
 var target = new Actor(1);
 var a = new Actor(2);
 var b = new Actor(3);
@@ -44,4 +47,3 @@ for(int pass=0;pass<8;pass++) {
     Console.WriteLine($"{start.Elapsed.TotalMilliseconds:F2} ms {bytes} bytes");
 }
 class Actor : Entity { public Actor(ulong id) : base(new EntityId(id)) {} }
-
