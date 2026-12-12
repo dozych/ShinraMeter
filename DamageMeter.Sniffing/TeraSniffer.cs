@@ -107,6 +107,15 @@ namespace DamageMeter.Sniffing
 
         private bool _connected;
 
+        private long _lastDisconnectLog;
+        private void ReportDisconnect(string reason)
+        {
+            var now = DateTime.UtcNow.Ticks;
+            if (now - _lastDisconnectLog < TimeSpan.TicksPerMinute) return;
+            _lastDisconnectLog = now;
+            BasicTeraData.LogError("Local meter connection ended: " + reason, local: true);
+        }
+
         public override bool Connected
         {
             get => _connected;
@@ -305,8 +314,10 @@ namespace DamageMeter.Sniffing
                         }
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    if (Connected && !token.IsCancellationRequested)
+                        ReportDisconnect(ex.GetType().Name);
                 }
                 finally
                 {
@@ -317,8 +328,8 @@ namespace DamageMeter.Sniffing
                     catch { }
                     if (Connected)
                     {
-                        Connected = false;
-                        OnEndConnection();
+                        if (!token.IsCancellationRequested) ReportDisconnect("Stream ended");
+                        Connected = false; // Setter already raises OnEndConnection.
                     }
                 }
                 if (!token.IsCancellationRequested)
