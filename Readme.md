@@ -65,11 +65,11 @@ Credits
 - GoneUp, dezmen — opcode dumps
 - Se7en-Hellas — logo
 - TERA Europe Classic+ community — Classic+ connection protocol and data
+- dozych - ideas and perfomance
 
 Lineage
 -------
 
 ```
-Gothos/TeraDamageMeter → neowutran/ShinraMeter → michaelcarno/ShinraMeter
-  → LukasTD/ShinraMeter → TERA-Europe-Classic/ShinraMeter (this fork)
+Gothos/TeraDamageMeter → neowutran/ShinraMeter → michaelcarno/ShinraMeter → LukasTD/ShinraMeter → TERA-Europe-Classic/ShinraMeter → SMK ver 0.1 (this fork)
 ```
