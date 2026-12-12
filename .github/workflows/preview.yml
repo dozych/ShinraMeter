@@ -31,6 +31,18 @@ jobs:
           $size = (Get-Item results/*.zip).Length
           "ZIP bytes: $size (baseline 53465572)" >> $env:GITHUB_STEP_SUMMARY
           if ($size -gt 53465572) { Write-Warning "ZIP exceeds baseline" }
+      - run: python tools/solid_archive.py results/ShinraMeter-x64-preview.zip results/ShinraMeter-x64-preview.tar.xz
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory extracted
+          tar -xf results/ShinraMeter-x64-preview.tar.xz -C extracted
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          python tools/check_resources.py results/ShinraMeter-x64-preview.csv extracted
+          if ($LASTEXITCODE) { throw 'Manifest mismatch' }
+          Copy-Item tools/ResourceSpace.ps1 results/
+          Get-ChildItem results/*.zip,results/*.xz,results/*.ps1 | ForEach-Object {
+            "$((Get-FileHash $_).Hash)  $($_.Name)"
+          } | Set-Content results/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
