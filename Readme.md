@@ -1,11 +1,7 @@
-Shinra Meter — TERA Europe Classic+ variant
+Shinra Meter Kafa — TERA Phoenix WIP
 ============================================
 
-This fork is the Classic+ variant of ShinraMeter, built for the
-**TERA Europe Classic+** (v100.02) private server. It descends from the
-Gothos / Neowutran lineage, via michaelcarno's .NET 8 rewrite ("Shinra Beta"),
-via LukasTD's Yurian / Evervyn branches, with Classic+-specific connection,
-region, and data pinning applied.
+This fork for bis optimized dps meter ever made
 
 Only the `main` branch is maintained.
 
