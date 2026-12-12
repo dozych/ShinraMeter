@@ -24,6 +24,7 @@ jobs:
           python-version: '3.13'
       - run: dotnet test ShinraMeter.Tests -c Release --logger trx --results-directory results
       - run: dotnet publish DamageMeter.UI -c Release -f net8-windows -r win-x64 --self-contained false -p:DebugType=portable -p:EmbedAllSources=false -p:CopyOutputSymbolsToPublishDirectory=false -p:EnableNETAnalyzers=true -p:NuGetAudit=true -o publish
+      - run: dotnet run --project tools/HudTest -c Release
       - run: dotnet run --project tools/Stats -c Release "-p:MeterDir=$pwd\publish"
       - run: python tools/package_meter.py publish results/ShinraMeter-x64-preview.zip
       - shell: pwsh

@@ -28,7 +28,7 @@ namespace DamageMeter.UI.HUD.Controls
         private float nextEnragePerc = 90;
 
 
-        private Timer NumberTimer = new Timer(1000);
+        private Timer _enrageTimer;
 
         public BossGage()
         {
@@ -109,13 +109,11 @@ namespace DamageMeter.UI.HUD.Controls
                 if (_enraged)
                 {
                     SlideEnrageIndicator(CurrentPercentage);
-                    NumberTimer = new Timer(1000);
-                    NumberTimer.Elapsed += (s, ev) => { Dispatcher.BeginInvoke(new Action(() => { CurrentEnrageTime--; })); };
-                    NumberTimer.Enabled = true;
+                    StartCountdown();
                 }
                 else
                 {
-                    NumberTimer?.Stop();
+                    StopCountdown();
 
                     NextEnragePercentage = CurrentPercentage - 10;
                     SlideEnrageIndicator(NextEnragePercentage);
@@ -128,12 +126,15 @@ namespace DamageMeter.UI.HUD.Controls
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
+            DetachBoss();
             _boss = (Boss) DataContext;
             _boss.PropertyChanged += boss_PropertyChanged;
 
             _currentHp = _boss.CurrentHP;
             _maxHp = _boss.MaxHP;
             _enraged = _boss.Enraged;
+            if (_enraged) StartCountdown();
+            else CurrentEnrageTime = 36;
             DoubleAnimation.To = ValueToLength(_currentHp, _maxHp);
             NextEnragePercentage = CurrentPercentage - 10;
             SlideEnrageIndicator(NextEnragePercentage);
@@ -158,12 +159,42 @@ namespace DamageMeter.UI.HUD.Controls
             return n;
         }
 
+        private void StartCountdown()
+        {
+            StopCountdown();
+            _enrageTimer = new Timer(1000);
+            _enrageTimer.Elapsed += OnCountdown;
+            _enrageTimer.Start();
+        }
+
+        private void OnCountdown(object sender, ElapsedEventArgs args)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                // A tick can already be queued when the view changes boss.
+                if (ReferenceEquals(sender, _enrageTimer)) CurrentEnrageTime--;
+            }));
+        }
+
+        private void StopCountdown()
+        {
+            var timer = _enrageTimer;
+            _enrageTimer = null;
+            if (timer == null) return;
+            timer.Elapsed -= OnCountdown;
+            timer.Dispose();
+        }
+
+        private void DetachBoss()
+        {
+            if (_boss != null) _boss.PropertyChanged -= boss_PropertyChanged;
+            _boss = null;
+            StopCountdown();
+        }
+
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {
-            NumberTimer.Enabled = false;
-            NumberTimer.Dispose();
-            //_boss.PropertyChanged -= boss_PropertyChanged; // seems not needed
-            _boss = null;
+            DetachBoss();
         }
     }
 }
