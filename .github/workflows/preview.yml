@@ -1,0 +1,41 @@
+name: Windows preview
+on:
+  push:
+    branches: [develop, 'feature/**', 'experimental/**', 'release/**']
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.300
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: dotnet test ShinraMeter.Tests -c Release --logger trx --results-directory results
+      - run: dotnet publish DamageMeter.UI -c Release -f net8-windows -r win-x64 --self-contained false -p:DebugType=portable -p:EmbedAllSources=false -p:CopyOutputSymbolsToPublishDirectory=false -p:EnableNETAnalyzers=true -p:NuGetAudit=true -o publish
+      - run: dotnet run --project tools/Stats -c Release "-p:MeterDir=$pwd\publish"
+      - run: python tools/package_meter.py publish results/ShinraMeter-x64-preview.zip
+      - shell: pwsh
+        run: |
+          $size = (Get-Item results/*.zip).Length
+          "ZIP bytes: $size (baseline 53465572)" >> $env:GITHUB_STEP_SUMMARY
+          if ($size -gt 53465572) { Write-Warning "ZIP exceeds baseline" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-x64
+          path: |
+            results/
+            publish/*.pdb
+            DamageMeter.UI/bin/Release/net8-windows/win-x64/ShinraMeter.pdb
