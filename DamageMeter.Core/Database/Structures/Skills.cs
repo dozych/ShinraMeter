@@ -160,17 +160,24 @@ namespace DamageMeter.Database.Structures
         {
             var targetString = target?.Id.ToString() ?? "";
             var key = "amount/" + source + "/" + targetString + "/" + skillid + "/" + (petInfo?.Name??"") + "/" + type + "/" + timed;
-            if (_caching.ContainsKey(key)) { return (long) _caching[key]; }
-
-            var dataSource = DataSource(source, target, skillid, timed);
-            var result = from skills in dataSource where skills.Type == type && skills.Pet == petInfo select skills.Amount;
-
-            var sum = result.Sum();
+            if (_caching.TryGetValue(key, out var cached)) return (long)cached;
+            var sum = SumAmounts(DataSource(source, target, skillid, timed), type, petInfo, null);
             _caching[key] = sum;
             return sum;
         }
 
-        private IEnumerable<Skill> DataSource(Entity source, Entity target, int skillid, bool timed)
+        private static long SumAmounts(List<Skill> events, Database.Type type, NpcInfo pet, bool? critical)
+        {
+            long sum = 0;
+            foreach (var skill in events)
+            {
+                if (skill.Type == type && skill.Pet == pet && (!critical.HasValue || skill.Critic == critical.Value))
+                    sum = checked(sum + skill.Amount);
+            }
+            return sum;
+        }
+
+        private List<Skill> DataSource(Entity source, Entity target, int skillid, bool timed)
         {
             return timed || target == null ? SourceIdSkill[source][skillid] : SourceTargetIdSkill[source][target][skillid];
         }
@@ -180,14 +187,8 @@ namespace DamageMeter.Database.Structures
         {
             var targetString = target?.Id.ToString() ?? "";
             var key = "amount_white/" + source + "/" + targetString + "/" + skillid + "/" + (petInfo?.Name ?? "") + "/" + type + "/" + timed;
-            if (_caching.ContainsKey(key)) { return (long) _caching[key]; }
-
-            var dataSource = DataSource(source, target, skillid, timed);
-            var result = from skills in dataSource where skills.Critic == false && skills.Type == type && skills.Pet == petInfo select skills.Amount;
-
-            long sum = 0;
-            var enumerable = result as long[] ?? result.ToArray();
-            if (enumerable.Length != 0) { sum = enumerable.Sum(); }
+            if (_caching.TryGetValue(key, out var cached)) return (long)cached;
+            var sum = SumAmounts(DataSource(source, target, skillid, timed), type, petInfo, false);
             _caching[key] = sum;
             return sum;
         }
@@ -196,13 +197,8 @@ namespace DamageMeter.Database.Structures
         {
             var targetString = target?.Id.ToString() ?? "";
             var key = "amount_crit/" + source + "/" + targetString + "/" + skillid + "/" + (petInfo?.Name ?? "") + "/" + type + "/" + timed;
-            if (_caching.ContainsKey(key)) { return (long) _caching[key]; }
-
-            var dataSource = DataSource(source, target, skillid, timed);
-            var result = from skills in dataSource where skills.Critic && skills.Type == type && skills.Pet == petInfo select skills.Amount;
-            long sum = 0;
-            var enumerable = result as long[] ?? result.ToArray();
-            if (enumerable.Length != 0) { sum = enumerable.Sum(); }
+            if (_caching.TryGetValue(key, out var cached)) return (long)cached;
+            var sum = SumAmounts(DataSource(source, target, skillid, timed), type, petInfo, true);
             _caching[key] = sum;
             return sum;
         }
