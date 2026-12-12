@@ -56,5 +56,24 @@ static class Totals
             watch.Stop();
             Console.WriteLine($"Skill totals {watch.Elapsed.TotalMilliseconds:F2} ms {bytes} bytes");
         }
+        foreach (bool crit in new[]{true,false}) {
+            events.Clear();
+            foreach (long amount in new[]{long.MaxValue,1L})
+                events.Add(new Event(amount,Kind.Damage,b,null,a,null,1,false,crit,0,null,default));
+            var stats=Snapshot();
+            ExpectOverflow(()=>stats.Amount(a,null,1,false,null,Kind.Damage));
+            if (crit) ExpectOverflow(()=>stats.AmountCrit(a,null,1,false,null,Kind.Damage));
+            else ExpectOverflow(()=>stats.AmountWhite(a,null,1,false,null,Kind.Damage));
+            var incoming = new Skills(null, new() { [b] = new() { [a] = events } }, null, null);
+            ExpectOverflow(()=>incoming.DamageReceived(b,a,false));
+            if (incoming.HitsReceived(b,a,false)!=2) throw new Exception("Hit count depends on sum");
+        }
+    }
+
+    private static void ExpectOverflow(Func<long> action)
+    {
+        try { action(); }
+        catch (OverflowException) { return; }
+        throw new Exception("Expected checked overflow");
     }
 }
