@@ -302,12 +302,12 @@ public class RealtimeChartViewModel : TSPropertyChanged, IChartViewModel
 
     public void Reset()
     {
-        DpsSeries.Clear();
+        if (DpsSeries.Count != 0) DpsSeries.Clear();
         _sources.Clear();
         try
         {
             // causes NullReference for some reason
-            EnrageSections.Clear();
+            if (EnrageSections.Count != 0) EnrageSections.Clear();
         }
         catch { }
         _enraged = false;

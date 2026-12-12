@@ -465,13 +465,11 @@ namespace DamageMeter.UI
 
                 if (BasicTeraData.Instance.WindowData.RealtimeGraphEnabled)
                 {
-                    Task.Run(() =>
+                    // Post directly from the UI thread to keep sample order.
+                    App.MainDispatcher.InvokeAsync(() =>
                     {
-                        App.MainDispatcher.InvokeAsync(() =>
-                        {
-                            GraphData.Update(message);
-                        }, DispatcherPriority.Background);
-                    });
+                        if (IsGraphVisible) GraphData.Update(message);
+                    }, DispatcherPriority.Background);
                     IsGraphVisible = true;
                 }
                 else
@@ -486,15 +484,25 @@ namespace DamageMeter.UI
                 var statsHeal = message.StatsSummary.PlayerHealDealt;
                 foreach (var damageDealt in statsDamage)
                 {
-                    //if (!Controls.ContainsKey(item.Source)) { continue; }
-                    //if (Players.Contains(Controls[item.Source]))
-                    //{
-                    //    BasicTeraData.LogError("duplicate playerinfo: \r\n" + string.Join("\r\n ", statsDamage.Select(x => x.Source.ToString() + " ->  " + x.Amount)), false, true);
-                    //    continue;
-                    //}
-                    var healDealt = statsHeal.FirstOrDefault(x => x.Source == damageDealt.Source);
+                    Database.Structures.PlayerHealDealt healDealt = null;
+                    foreach (var heal in statsHeal)
+                    {
+                        if (heal.Source == damageDealt.Source)
+                        {
+                            healDealt = heal;
+                            break;
+                        }
+                    }
 
-                    var existing = Players.FirstOrDefault(p => p.Source == damageDealt.Source);
+                    PlayerDamageViewModel existing = null;
+                    for (int i = 0; i < Players.Count; i++)
+                    {
+                        if (Players[i].Source == damageDealt.Source)
+                        {
+                            existing = Players[i];
+                            break;
+                        }
+                    }
                     if (existing != null)
                     {
                         existing.Update(damageDealt, healDealt, message.StatsSummary.EntityInformation, message.Skills, message.Abnormals,
@@ -505,18 +513,26 @@ namespace DamageMeter.UI
                         Players.Add(new PlayerDamageViewModel(damageDealt, healDealt, message.StatsSummary.EntityInformation, message.Skills, message.Abnormals, message.TimedEncounter));
                     }
 
-                    //Controls[item.Source].Repaint(item, statsHeal.FirstOrDefault(x => x.Source == item.Source), 
-                    //    message.StatsSummary.EntityInformation, message.Skills,
-                    //    message.Abnormals.Get(item.Source), message.TimedEncounter);
                 }
 
-
-                Players.Where(x => statsDamage.All(sd => sd.Source.Name != x.Name)).ToList().ForEach(p =>
+                // Preserve name-based matching and the original removal order.
+                List<PlayerDamageViewModel> expired = null;
+                for (int i = 0; i < Players.Count; i++)
                 {
-                    //todo: close details window associated to this player first
-                    Players.Remove(p);
-                });
-
+                    var player = Players[i];
+                    bool present = false;
+                    foreach (var damage in statsDamage)
+                    {
+                        if (damage.Source.Name == player.Name)
+                        {
+                            present = true;
+                            break;
+                        }
+                    }
+                    if (!present) (expired ??= new List<PlayerDamageViewModel>()).Add(player);
+                }
+                if (expired != null)
+                    foreach (var player in expired) Players.Remove(player);
 
                 IsEmpty = Players.Count == 0 && Encounters.Count <= 1;
             });
@@ -570,7 +586,7 @@ namespace DamageMeter.UI
         private bool NeedUpdateEncounter(IReadOnlyList<NpcEntity> entities)
         {
             if (entities.Count != Encounters.Count - 1) return true;
-            for (var i = 1; i < Encounters.Count - 1; i++)
+            for (var i = 1; i < Encounters.Count; i++)
             {
                 if (Encounters[i] != entities[i - 1]) return true;
             }
