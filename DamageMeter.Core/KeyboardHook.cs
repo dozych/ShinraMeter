@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using Data;
-using Lang;
+using System.Collections.Generic;
 
 namespace DamageMeter
 {
@@ -18,6 +18,8 @@ namespace DamageMeter
         private int _currentId;
 
         private bool _isRegistered;
+        private readonly HashSet<(HotkeysData.ModifierKeys, Keys)> _reported = new HashSet<(HotkeysData.ModifierKeys, Keys)>();
+        public event Action<string> RegistrationWarning;
 
         private KeyboardHook()
         {
@@ -111,7 +113,7 @@ namespace DamageMeter
         }
 
         // Registers a hot key with Windows.
-        [DllImport("user32.dll")]
+        [DllImport("user32.dll", SetLastError = true)]
         private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
 
         // Unregisters the hot key with Windows.
@@ -129,11 +131,20 @@ namespace DamageMeter
             {
                 return; //allow disable hotkeys using "None" key
             }
-            // increment the counter.
-            _currentId++;
+            if (RegisterHotKey(_window.Handle, _currentId + 1, (uint)modifier, (uint)key))
+            {
+                _currentId++;
+                return;
+            }
 
-            // register the hot key.
-            if (!RegisterHotKey(_window.Handle, _currentId, (uint) modifier, (uint) key)) { MessageBox.Show(LP.RegisterHotKeyError + " " + key + LP.AlreadyInUse); }
+            var error = Marshal.GetLastWin32Error();
+            if (!_reported.Add((modifier, key))) return;
+            var name = key == Keys.PageUp ? "PageUp" : key == Keys.PageDown ? "PageDown" : key.ToString();
+            var prefix = modifier == HotkeysData.ModifierKeys.None ? "" :
+                modifier.ToString().Replace("Control", "Ctrl").Replace(", ", "+") + "+";
+            var warning = $"{Lang.LP.RegisterHotKeyError} {prefix}{name} (Win32 {error})";
+            BasicTeraData.LogError(warning, local: true);
+            RegistrationWarning?.Invoke(warning);
         }
 
         /// <summary>

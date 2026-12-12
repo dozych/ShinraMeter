@@ -51,6 +51,7 @@ namespace DamageMeter.UI
 
             PacketProcessor.Instance.TickUpdated += Update;
 
+            KeyboardHook.Instance.RegistrationWarning += ShowHotkeyWarning;
             _dispatcherTimer = new DispatcherTimer();
             _dispatcherTimer.Tick += UpdateKeyboard;
             _dispatcherTimer.Interval = new TimeSpan(0, 0, 1);
@@ -66,6 +67,11 @@ namespace DamageMeter.UI
         {
             keyEventArgs.Handled = true;
         }
+        private void ShowHotkeyWarning(string warning)
+        {
+            Dispatcher.BeginInvoke(new Action(() => DC.ToastData.Show(warning, ToastInfo.Severity.Warning)));
+        }
+
         public void UpdateKeyboard(object o, EventArgs args)
         {
             var teraWindowActive = TeraWindow.IsTeraActive();
@@ -267,6 +273,7 @@ namespace DamageMeter.UI
         {
             ForceHidden = true;
             PacketProcessor.Instance.TickUpdated -= Update;
+            KeyboardHook.Instance.RegistrationWarning -= ShowHotkeyWarning;
             _dispatcherTimer.Stop();
         }
 
