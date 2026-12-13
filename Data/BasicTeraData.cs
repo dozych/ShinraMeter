@@ -47,7 +47,7 @@ namespace Data
 
 
             ImageDatabase = new ImageDatabase(Path.Combine(ResourceDirectory, "img/"));
-            Icons = new IconsDatabase(Path.Combine(ResourceDirectory, "data/"));
+            _icons = new Lazy<IconsDatabase>(() => new IconsDatabase(Path.Combine(ResourceDirectory, "data/")));
             
             // change later 
             ;
@@ -76,7 +76,12 @@ namespace Data
         public HotkeysData HotkeysData { get; }
         public string ResourceDirectory { get; }
         public ServerDatabase Servers { get; }
-        public IconsDatabase Icons { get; set; }
+        private volatile Lazy<IconsDatabase> _icons;
+        public IconsDatabase Icons
+        {
+            get => _icons.Value;
+            set => _icons = new Lazy<IconsDatabase>(() => value);
+        }
         public MapData MapData { get; set; }
 
         private static IEnumerable<Server> GetServers(string filename)

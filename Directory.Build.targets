@@ -1,0 +1,7 @@
+<Project>
+  <!-- Compile the optimized loader only in the pinned Tera.Core submodule. -->
+  <ItemGroup Condition="'$(MSBuildProjectFullPath)' == '$(MSBuildThisFileDirectory)TeraCommon\Tera.Core.csproj'">
+    <Compile Remove="Game/Services/NpcDatabase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OptimizedCore/NpcDatabase.cs" Link="Game/Services/NpcDatabase.cs" />
+  </ItemGroup>
+</Project>

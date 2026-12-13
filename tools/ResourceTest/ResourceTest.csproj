@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="DamageMeter"><HintPath>$(MeterDir)/DamageMeter.dll</HintPath></Reference>
+    <Reference Include="Tera.Core"><HintPath>$(MeterDir)/Tera.Core.dll</HintPath></Reference>
+    <Reference Include="Data"><HintPath>$(MeterDir)/Data.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>
