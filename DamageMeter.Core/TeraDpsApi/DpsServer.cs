@@ -94,6 +94,12 @@ namespace DamageMeter.TeraDpsApi
             return true;
         }
 
+        private void AddAuthentication(HttpClient client)
+        {
+            if (!string.IsNullOrWhiteSpace(Token)) client.DefaultRequestHeaders.Add("X-Auth-Token", Token);
+            if (!string.IsNullOrWhiteSpace(Username)) client.DefaultRequestHeaders.Add("X-Auth-Username", Username);
+        }
+
         public bool SendGlyphData()
         {
             if (!Enabled) { return false; }
@@ -113,8 +119,7 @@ namespace DamageMeter.TeraDpsApi
                 {
                     using (var client = new HttpClient())
                     {
-                        client.DefaultRequestHeaders.Add("X-Auth-Token", Token);
-                        client.DefaultRequestHeaders.Add("X-Auth-Username", Username);
+                        AddAuthentication(client);
 
                         client.Timeout = TimeSpan.FromSeconds(40);
                         var response = client.PostAsync(GlyphUrl, new StringContent(json, Encoding.UTF8, "application/json"));
@@ -149,8 +154,7 @@ namespace DamageMeter.TeraDpsApi
             {
                 using (var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = detailedDestination == null }))
                 {
-                    client.DefaultRequestHeaders.Add("X-Auth-Token", Token);
-                    client.DefaultRequestHeaders.Add("X-Auth-Username", Username);
+                    AddAuthentication(client);
                     client.DefaultRequestHeaders.Add("X-Local-Time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString());
                     client.Timeout = TimeSpan.FromSeconds(40);
                     var response = client.PostAsync(detailedDestination ?? UploadUrl, new StringContent(json, Encoding.UTF8, "application/json"));

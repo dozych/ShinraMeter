@@ -9,8 +9,21 @@ using Kind = DamageMeter.Database.Database.Type;
 
 static class BreakdownTest
 {
+    [STAThread]
     public static void Main()
     {
+        var profile = Data.DpsServerData.Phoenix(true);
+        var server = new DpsServer(profile, false);
+        using var client = new System.Net.Http.HttpClient();
+        typeof(DpsServer).GetMethod("AddAuthentication",BindingFlags.NonPublic|BindingFlags.Instance)
+            .Invoke(server,new object[]{client});
+        const string root = "https://api.enragedon.com/v2/tera-phoenix/";
+        if (!server.Enabled || profile.Token != null || profile.Username != null ||
+            server.UploadUrl.AbsoluteUri != root+"upload" || server.GlyphUrl.AbsoluteUri != root+"glyph" ||
+            server.AllowedAreaUrl.AbsoluteUri != root+"whitelist" ||
+            client.DefaultRequestHeaders.Contains("X-Auth-Token") || client.DefaultRequestHeaders.Contains("X-Auth-Username"))
+            throw new Exception("Phoenix profile mismatch");
+        Console.WriteLine("Phoenix endpoints, empty credentials and omitted headers: OK");
         foreach (var url in new[]{"http://api.enragedon.com","https://api.enragedon.com.example.org","https://example.org/enragedon","https://api.enragedon.com:8443"})
             if (SkillBreakdown.Supports(new Uri(url))) throw new Exception(url);
         if (!SkillBreakdown.Supports(new Uri("https://api.enragedon.com/v2/tera-phoenix/upload")))

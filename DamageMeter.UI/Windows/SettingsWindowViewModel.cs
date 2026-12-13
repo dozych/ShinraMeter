@@ -560,9 +560,7 @@ namespace DamageMeter.UI.Windows
                 if (Data.SkillBreakdownEnabled == value) return;
                 if (value && !DpsServers.Any(x => TeraDpsApi.SkillBreakdown.Supports(x.Server.UploadUrl)))
                 {
-                    const string root = "https://api.enragedon.com/v2/tera-phoenix/";
-                    var preset = new DpsServerData(new Uri(root+"upload"), new Uri(root+"whitelist"),
-                        new Uri(root+"glyph"), null, null, false);
+                    var preset = DpsServerData.Phoenix(false);
                     var server = new TeraDpsApi.DpsServer(preset, false);
                     Data.DpsServers.Add(preset);
                     DataExporter.DpsServers.Add(server);

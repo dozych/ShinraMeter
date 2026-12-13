@@ -119,6 +119,9 @@ namespace Data
                 }
 
                 var settingsExisting = File.Exists(_windowFile);
+                PhoenixProfile = File.Exists(Path.Combine(basicData.ResourceDirectory, "config/phoenix-profile.txt"));
+                if (PhoenixProfile && !settingsExisting)
+                    DpsServers = new ObservableCollection<DpsServerData> { DpsServerData.Phoenix(true) };
 
                 try
                 {
@@ -414,6 +417,7 @@ namespace Data
         private bool richPresenceShowCharacter = false;
         private bool richPresenceShowStatus = true;
         private bool richPresenceShowParty = true;
+        public bool PhoenixProfile { get; }
         public bool SkillBreakdownEnabled { get; set; }
         private bool realtimeGraphEnabled = false;
         private bool realtimeGraphAnimated = false;

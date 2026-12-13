@@ -33,6 +33,13 @@ namespace Data
             Enabled = data.Enabled;
         }
 
+        public static DpsServerData Phoenix(bool enabled)
+        {
+            const string root = "https://api.enragedon.com/v2/tera-phoenix/";
+            return new DpsServerData(new Uri(root + "upload"), new Uri(root + "whitelist"),
+                new Uri(root + "glyph"), null, null, enabled);
+        }
+
         public static DpsServerData Neowutran = new DpsServerData(new Uri("https://neowutran.ovh:8083/store_stats"), new Uri("https://neowutran.ovh/whitelist"), null, null, null, true);
 
         public static DpsServerData Moongourd = new DpsServerData(

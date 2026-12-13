@@ -276,7 +276,9 @@ namespace DamageMeter
 
         public void Initialize()
         {
-            DataExporter.DpsServers = new List<DpsServer> { DpsServer.NeowutranAnonymousServer };
+            DataExporter.DpsServers = new List<DpsServer>();
+            if (!BasicTeraData.Instance.WindowData.PhoenixProfile)
+                DataExporter.DpsServers.Add(DpsServer.NeowutranAnonymousServer);
             foreach (var dpsServer in BasicTeraData.Instance.WindowData.DpsServers)
             {
                 var server = new DpsServer(dpsServer, false);
