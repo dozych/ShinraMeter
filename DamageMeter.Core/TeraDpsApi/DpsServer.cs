@@ -38,6 +38,9 @@ namespace DamageMeter.TeraDpsApi
 
 
         public bool CheckAndSendFightData(EncounterBase teradpsData, NpcEntity entity)
+            => CheckAndSendFightData(teradpsData, entity, null);
+
+        internal bool CheckAndSendFightData(EncounterBase teradpsData, NpcEntity entity, Dictionary<Members, List<BreakdownHit>> hits)
         {
             if (!Enabled && !AnonymousUpload || String.IsNullOrWhiteSpace(UploadUrl?.ToString())) { return false; }
             var areaId = int.Parse(teradpsData.areaId);
@@ -63,11 +66,11 @@ namespace DamageMeter.TeraDpsApi
                     return false;
                 }
 
-                teradpsData.encounterUnixEpoch += timediff;
-                var json = JsonConvert.SerializeObject(teradpsData,
-                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore, TypeNameHandling = TypeNameHandling.None });
-                teradpsData.encounterUnixEpoch -= timediff;
-                SendFightData(entity, json, 3);
+                var destination = UploadUrl;
+                var detailed = hits != null && !AnonymousUpload && SkillBreakdown.Supports(destination)
+                    && BasicTeraData.Instance.WindowData.SkillBreakdownEnabled;
+                var json = SkillBreakdown.Serialize(teradpsData, timediff, detailed ? hits : null);
+                SendFightData(entity, json, 3, detailed ? destination : null);
             }
             catch (Exception e)
             {
@@ -137,18 +140,20 @@ namespace DamageMeter.TeraDpsApi
             return true;
         }
 
-        private void SendFightData(NpcEntity npc, string json, int retry = 3)
+        private void SendFightData(NpcEntity npc, string json, int retry, Uri detailedDestination)
         {
+            if (detailedDestination != null && (UploadUrl != detailedDestination || !Enabled ||
+                !BasicTeraData.Instance.WindowData.SkillBreakdownEnabled)) return;
             if (!AnonymousUpload) DataExporter.InvokeFightSendStatusUpdated(DataExporter.FightSendStatus.InProgress, this.Data.HostName + ": uploading " + npc.Info.Name + " encounter...");
             try
             {
-                using (var client = new HttpClient())
+                using (var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = detailedDestination == null }))
                 {
                     client.DefaultRequestHeaders.Add("X-Auth-Token", Token);
                     client.DefaultRequestHeaders.Add("X-Auth-Username", Username);
                     client.DefaultRequestHeaders.Add("X-Local-Time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString());
                     client.Timeout = TimeSpan.FromSeconds(40);
-                    var response = client.PostAsync(UploadUrl, new StringContent(json, Encoding.UTF8, "application/json"));
+                    var response = client.PostAsync(detailedDestination ?? UploadUrl, new StringContent(json, Encoding.UTF8, "application/json"));
                     var responseObject = JsonConvert.DeserializeObject<Dictionary<string, object>>(response.Result.Content.ReadAsStringAsync().Result);
                     if (responseObject.ContainsKey("id") && ((string)responseObject["id"]).StartsWith("http"))
                     {
@@ -192,7 +197,7 @@ namespace DamageMeter.TeraDpsApi
                 //TODO logs
                 if (retry <= 1) { throw; }
                 Thread.Sleep(10000);
-                SendFightData(npc, json, --retry);
+                SendFightData(npc, json, --retry, detailedDestination);
             }
         }
 

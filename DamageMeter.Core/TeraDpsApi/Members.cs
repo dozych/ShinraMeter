@@ -4,6 +4,15 @@ namespace DamageMeter.TeraDpsApi
 {
     public class Members
     {
+        [Newtonsoft.Json.JsonProperty("dealtSkillLog", NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        internal List<BreakdownHit> Breakdown { get; private set; }
+
+        internal Members WithBreakdown(List<BreakdownHit> log)
+        {
+            var copy = (Members)MemberwiseClone();
+            copy.Breakdown = log;
+            return copy;
+        }
         public string aggro;
         public List<List<object>> buffDetail = new List<List<object>>();
         public List<KeyValuePair<string, string>> buffUptime = new List<KeyValuePair<string, string>>();

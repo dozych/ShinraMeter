@@ -9,6 +9,7 @@ namespace DamageMeter.TeraDpsApi
 {
     internal class ExtendedStats
     {
+        public Dictionary<Members, List<BreakdownHit>> Hits;
         public Skills AllSkills;
         public AbnormalityStorage Abnormals;
         public Dictionary<HotDot, AbnormalityDuration> Debuffs = new Dictionary<HotDot, AbnormalityDuration>();

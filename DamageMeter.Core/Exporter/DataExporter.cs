@@ -108,6 +108,9 @@ namespace DamageMeter
             extendedStats.FirstTick = firstTick;
             extendedStats.LastTick = lastTick;
             extendedStats.AllSkills = skills;
+            if (BasicTeraData.Instance.WindowData.SkillBreakdownEnabled &&
+                DpsServers.Any(s => s.Enabled && !s.AnonymousUpload && SkillBreakdown.Supports(s.UploadUrl)))
+                extendedStats.Hits = new Dictionary<Members, List<BreakdownHit>>();
             extendedStats.Abnormals = _abnormals;
             teradpsData.areaId = entity.Info.HuntingZoneId + "";
             teradpsData.bossId = entity.Info.TemplateId + "";
@@ -221,6 +224,19 @@ namespace DamageMeter
                     else teradpsUser.skillLog.Add(new SkillLog { skillId = id.ToString(), skillCasts = cast.Hits().ToString() });
                 }
                 if (PacketProcessor.Instance.MeterPlayers.Contains(user.Source)) { teradpsData.uploader = teradpsData.members.Count.ToString(); }
+                if (extendedStats.Hits != null)
+                {
+                    try
+                    {
+                        extendedStats.Hits[teradpsUser] = SkillBreakdown.Build(
+                            skills.GetSkillsDealt(user.Source.User, null, true), firstTick,
+                            hit => BasicTeraData.Instance.SkillDatabase.GetSkillByPetName(hit.Pet.Name, user.Source.RaceGenderClass)?.Id ?? hit.SkillId);
+                    }
+                    catch (Exception ex)
+                    {
+                        BasicTeraData.LogError("Skill Breakdown omitted: " + ex.GetType().Name, local: true);
+                    }
+                }
                 teradpsData.members.Add(teradpsUser);
             }
             return extendedStats;
@@ -247,7 +263,7 @@ namespace DamageMeter
                 {
                     DpsServers.Where(x => PacketProcessor.Instance.BossLink.Where(y => y.Value == entity && !y.Key.Success)
                         .Select(y => y.Key.Server)
-                        .Contains(x.Data.HostName)).ToList().ForEach(x => x.CheckAndSendFightData(stats.BaseStats, entity));
+                        .Contains(x.Data.HostName)).ToList().ForEach(x => x.CheckAndSendFightData(stats.BaseStats, entity, stats.Hits));
                 }
                 if (type.HasFlag(Dest.Excel))
                 {
@@ -267,11 +283,11 @@ namespace DamageMeter
             {
                 DpsServers.Where(x => !x.AnonymousUpload).ToList().ForEach(x =>
                 {
-                    x.CheckAndSendFightData(stats.BaseStats, entity);
+                    x.CheckAndSendFightData(stats.BaseStats, entity, stats.Hits);
                 });
                 ExcelExporter.ExcelSave(stats, PacketProcessor.Instance.EntityTracker.MeterUser.Name);
                 Anonymize(stats.BaseStats);
-                DpsServers.Where(x => x.AnonymousUpload).ToList().ForEach(x => x.CheckAndSendFightData(stats.BaseStats, entity));
+                DpsServers.Where(x => x.AnonymousUpload).ToList().ForEach(x => x.CheckAndSendFightData(stats.BaseStats, entity, stats.Hits));
                 if (BasicTeraData.Instance.WindowData.PacketsCollect)
                 {
                     try

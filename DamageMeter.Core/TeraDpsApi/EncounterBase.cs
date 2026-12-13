@@ -5,6 +5,7 @@ namespace DamageMeter.TeraDpsApi
 {
     public class EncounterBase
     {
+        internal EncounterBase CopyForUpload() => (EncounterBase)MemberwiseClone();
         public string areaId;
         public string bossId;
         public List<List<object>> debuffDetail = new List<List<object>>();

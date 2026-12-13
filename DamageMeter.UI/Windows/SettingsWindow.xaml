@@ -511,6 +511,15 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="4,2,4,10">
+                                <settings:CheckboxSetting SettingName="Skill Breakdown + DPS Graph"
+                                    IsOn="{Binding SkillBreakdownEnabled, Mode=TwoWay}" />
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Margin="4,4,4,2"
+                                    Text="EnragedON · При включённой выгрузке отправляет время, урон, направление и имена целей каждого удара группы. Сервер включается отдельно." />
+                                <TextBlock Margin="4,0" FontSize="11" Opacity="0.85" Text="Автор оригинального патча — Hazakurauwu"
+                                    ToolTip="https://github.com/Hazakurauwu/skill-breakdown-patch" />
+                            </StackPanel>
                         <ListBox ScrollViewer.CanContentScroll="False" ItemsSource="{Binding DpsServers}"
                                  Background="Transparent" BorderThickness="0">
                             <ItemsControl.ItemTemplate>
@@ -519,6 +528,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ListBox>
+                        </DockPanel>
                         <Separator Grid.Row="1" VerticalAlignment="Top" Margin="-20 2" Opacity=".2" />
                         <Button Grid.Row="1" Command="{Binding AddServerCommand}" VerticalAlignment="Center"
                                 VerticalContentAlignment="Center"

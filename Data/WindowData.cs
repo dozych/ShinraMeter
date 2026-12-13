@@ -238,6 +238,7 @@ namespace Data
                 ParseOpacity();
                 ParseOldDpsServers();
                 ParseDpsServers();
+                SkillBreakdownEnabled = bool.TryParse(_xml.Root.Element("skill_breakdown")?.Value, out var breakdown) && breakdown;
                 ParseLanguage();
                 ParseUILanguage();
                 ParseRichPresence();
@@ -413,6 +414,7 @@ namespace Data
         private bool richPresenceShowCharacter = false;
         private bool richPresenceShowStatus = true;
         private bool richPresenceShowParty = true;
+        public bool SkillBreakdownEnabled { get; set; }
         private bool realtimeGraphEnabled = false;
         private bool realtimeGraphAnimated = false;
         private int realtimeGraphDisplayedInterval = 120;
@@ -853,6 +855,7 @@ namespace Data
                 xml.Root.Element("metrics").Add(tmetrics);
                 xml.Root.Element("metrics").Add(hmetrics);
 
+                xml.Root.Add(new XElement("skill_breakdown", SkillBreakdownEnabled));
                 xml.Root.Add(new XElement("dps_servers"));
                 foreach (var server in DpsServers)
                 {
